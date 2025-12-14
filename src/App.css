@@ -4,6 +4,20 @@
   box-sizing: border-box;
 }
 
+::-webkit-scrollbar{
+  width: 8px;
+  background-color: transparent;
+}
+
+::-webkit-scrollbar-thumb{
+  background-color: #cccccc;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover{
+  background-color: #767676;
+}
+
 .container {
   min-height: 100vh;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
@@ -115,6 +129,8 @@
 .main-content {
   display: flex;
   gap: 30px;
+  overflow-y: scroll;
+  height: 24vmax;
 }
 
 .table-section {
@@ -129,6 +145,7 @@
   border: var(--testing);
   width: calc(100% - 63vmax);
   height: calc(100vh - 4vmax);
+  overflow-y: scroll;
 }
 
 .sidebar h2 {
@@ -137,7 +154,7 @@
 }
 
 .sidebar pre {
-  font-size: 11px;
+  font-size: .75vmax;
   line-height: 1.6;
   color: #ccc;
   white-space: pre-wrap;
@@ -181,11 +198,11 @@ tr:hover {
   color: #4ade80;
 }
 
-.status-302 {
+.status-304 {
   color: #fbbf24;
 }
 
-.status-400 {
+.status-404 {
   color: #ef4444;
 }
 
@@ -209,3 +226,4 @@ tr:hover {
     padding: 10px;
   }
 }
+

@@ -2,9 +2,40 @@ import { useState } from 'react'
 import reactLogo from './assets/react.svg'
 import viteLogo from '/vite.svg'
 import './App.css'
+import { useEffect } from 'react';
+import { io } from 'socket.io-client';
+
+const socket = io("https://siem-back.vercel.app/");
 
 function App() {
-  const [count, setCount] = useState(0)
+
+  // Logs from Backend
+  const [logs, setLogs] = useState([]);
+
+  const logCount = logs.length;
+
+  // Logs for Selection and Dynamic Display
+  const [selectedLog, setSelectedLog] = useState(null);
+
+  // SIEM APP getting Logs from Backend
+
+  useEffect(() => {
+    fetch("https://siem-back.vercel.app/siem/getLogs")
+      .then((res) => res.json())
+      .then(data => setLogs(Array.isArray(data) ? data : data.logs || []))
+      .catch((err) => console.error("Error fetching logs:", err));
+
+    // Listening for new Updating Logs via Socket.io
+
+    socket.on("new_log", (log) => {
+      setLogs(prevLogs => [...prevLogs, log]);
+    });
+
+    return () => {
+      socket.off("new_log");
+    }
+
+  }, []);
 
   return (
     <>
@@ -26,7 +57,7 @@ function App() {
             <div className="stats-container">
               <div className="stat-box">
                 <div className="stat-label">Total Request</div>
-                <div className="stat-value">06</div>
+                <div className="stat-value">{logCount}</div>
               </div>
               <div className="stat-box">
                 <div className="stat-label">Successful</div>
@@ -49,56 +80,28 @@ function App() {
                 <table>
                   <thead>
                     <tr>
-                      <th>User ID</th>
-                      <th>User Name</th>
                       <th>IP Address</th>
                       <th>Method</th>
                       <th>Status</th>
                       <th>Time Stamp</th>
+                      <th>Log Details</th>
                     </tr>
                   </thead>
+
                   <tbody>
-                    <tr>
-                      <td>6iTkTyHtLVuN9FjfnwMY</td>
-                      <td>John Doe</td>
-                      <td>192.168.32.44</td>
-                      <td>/GET</td>
-                      <td className="status-200">200</td>
-                      <td>11/20/2025, 2:42:18 PM</td>
-                    </tr>
-                    <tr>
-                      <td>6iTkTyHtLVuN9FjfnwMY</td>
-                      <td>Test User 02</td>
-                      <td>192.168.32.44</td>
-                      <td>/POST</td>
-                      <td className="status-302">302</td>
-                      <td>11/20/2025, 2:42:18 PM</td>
-                    </tr>
-                    <tr>
-                      <td>6iTkTyHtLVuN9FjfnwMY</td>
-                      <td>Test User 03</td>
-                      <td>192.168.32.44</td>
-                      <td>/DELETE</td>
-                      <td className="status-400">400</td>
-                      <td>11/20/2025, 2:42:18 PM</td>
-                    </tr>
-                    <tr>
-                      <td>6iTkTyHtLVuN9FjfnwMY</td>
-                      <td>Test User 03</td>
-                      <td>192.168.32.44</td>
-                      <td>/DELETE</td>
-                      <td className="status-400">400</td>
-                      <td>11/20/2025, 2:42:18 PM</td>
-                    </tr>
-                    <tr>
-                      <td>6iTkTyHtLVuN9FjfnwMY</td>
-                      <td>Test User 03</td>
-                      <td>192.168.32.44</td>
-                      <td>/DELETE</td>
-                      <td className="status-400">400</td>
-                      <td>11/20/2025, 2:42:18 PM</td>
-                    </tr>
-                    
+                    {
+                      logs.map((log, index) => (
+                        <tr key={index}
+                          onClick={() => setSelectedLog(log)}  // <--- Now Log being saved in Dynamic Array for Display
+                        >
+                          <td>{log.ip}</td>
+                          <td>/{log.method}</td>
+                          <td className={`status-${log.status}`}>{log.status}</td>
+                          <td>{new Date(log.timestamp).toLocaleString()}</td>
+                          <td>{log.detail}</td>
+                        </tr>
+                      ))
+                    }
                   </tbody>
                 </table>
               </div>
@@ -107,30 +110,56 @@ function App() {
 
           <div className="sidebar">
             <h2>User Request Headers</h2>
-            <pre className='pre'>
-{`User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36
-Language: en-US
-Platform: Win32
-Timezone: Asia/Karachi
+            {/* <pre className="pre">
+{selectedLog
+  ? `
+User-Agent: ${selectedLog.userAgent || selectedLog.headers?.['user-agent']}
+IP Address: ${selectedLog.ip}
+Method: ${selectedLog.method}
+Route: ${selectedLog.route}
+Status: ${selectedLog.status}
+Timestamp: ${new Date(selectedLog.timestamp).toLocaleString()}
 
+--- HEADERS ---
+${Object.entries(selectedLog.headers || {})
+  .map(([key, value]) => `${key}: ${value}`)
+  .join('\n')}
+`
+  : "Click a log entry to view details"}
+</pre> */}
 
-host: localhost:3000
-connection: keep-alive
-sec-ch-ua-platform: "Windows"
-user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36
-sec-ch-ua: "Chromium";v="142", "Brave";v="142", "Not_A Brand";v="99"
-sec-ch-ua-mobile: ?0
-accept: */*
-sec-gpc: 1
-accept-language: en-US,en;q=0.7
-sec-fetch-site: same-origin
-sec-fetch-mode: cors
-sec-fetch-dest: empty
-referer: http://localhost:3000/
-accept-encoding: gzip, deflate, br, zstd
-if-none-match: W/"258-rM6Wbgid1B8PEnn04P5j3BN0/Ic"`}
+            <pre className="pre">
+              {selectedLog
+                ? (() => {
+                  const combinedHeaders = {
+                    "user-agent": selectedLog.userAgent || selectedLog.headers?.["user-agent"],
+                    "x-client-ip": selectedLog.ip,
+                    "x-http-method": selectedLog.method,
+                    "x-route": selectedLog.route,
+                    "x-status-code": selectedLog.status,
+                    "x-timestamp": new Date(selectedLog.timestamp).toISOString(),
+                    "x-added-detail": selectedLog.detail,
+                    "Message": selectedLog.message || "N/A",
+                    ...selectedLog.headers
+                  };
 
+                  return `
+User-Agent: ${combinedHeaders["user-agent"]}
+IP Address: ${combinedHeaders["x-client-ip"]}
+Method: ${combinedHeaders["x-http-method"]}
+Route: ${combinedHeaders["x-route"]}
+Status: ${combinedHeaders["x-status-code"]}
+Timestamp: ${new Date(selectedLog.timestamp).toLocaleString()}
+
+--- HEADERS ---
+${Object.entries(combinedHeaders)
+                      .map(([key, value]) => `${key}: ${value}`)
+                      .join('\n')}
+`;
+                })()
+                : "Click a log entry to view details"}
             </pre>
+
           </div>
         </section>
       </section>
