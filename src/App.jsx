@@ -9,6 +9,16 @@ function App() {
   // Selected log for sidebar
   const [selectedLog, setSelectedLog] = useState(null);
 
+  const getFormattedDate = () => {
+    const today = new Date();
+
+    const weekday = today.toLocaleDateString('en-US', { weekday: 'long' });
+    const day = today.getDate();
+    const month = today.toLocaleDateString('en-US', { month: 'long' });
+
+    return `${weekday}, ${day} ${month}`;
+  };
+
   const logCount = logs.length;
 
   // Fetch logs from backend (polling)
@@ -49,7 +59,7 @@ function App() {
           <section className="left">
 
             <div className="date">
-              <h3 className="date-txt">Friday, 21 November</h3>
+              <h3 className="date-txt">{getFormattedDate()}</h3>
             </div>
 
             <div className="stats-container">
